@@ -387,3 +387,7 @@ terraform.rc
 # negations of the sections above work here.
 
 AGENTS.override.md
+
+**/.claude/.cc-writes/
+
+**/.claude/settings.local.json
