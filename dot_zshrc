@@ -1,4 +1,4 @@
-umask 0002
+umask 0022
 
 export ZSH=$HOME/.config/zsh/oh-my-zsh
 
