@@ -7,9 +7,6 @@ end
 # Later calls go first in PATH, so the order matches the old .zprofile.
 fish_add_path --global --move --path /opt/homebrew/opt/curl/bin
 fish_add_path --global --move --path $HOME/go/bin
-fish_add_path --global --move --path $HOME/.cargo/bin
-fish_add_path --global --move --path $HOME/.local/bin
-fish_add_path --global --move --path --append $HOME/.docker/bin
 
 if type -q nvim
     set --global --export EDITOR nvim

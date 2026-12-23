@@ -8,19 +8,6 @@ if [ -d /opt/homebrew/opt/curl/bin ]; then
   path=(/opt/homebrew/opt/curl/bin "${path[@]}")
 fi
 
-if [ -d "$HOME/.docker/bin" ]; then
-  path+=("$HOME/.docker/bin")
-fi
-
-
 if (( $+commands[go] )); then
   path=("$HOME/go/bin" "${path[@]}")
-fi
-
-if [ -d "$HOME/.cargo" ]; then
-  path=("$HOME/.cargo/bin" "${path[@]}")
-fi
-
-if [ -d "$HOME/.local/bin" ]; then
-  path=("$HOME/.local/bin" "${path[@]}")
 fi
