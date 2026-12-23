@@ -15,7 +15,11 @@ fish_add_path --global --move --path $HOME/.cargo/bin
 fish_add_path --global --move --path $HOME/.local/bin
 fish_add_path --global --move --path --append $HOME/.docker/bin
 
-set --global --export EDITOR vim
+if type -q nvim
+    set --global --export EDITOR nvim
+else
+    set --global --export EDITOR vim
+end
 set --global --export PAGER less
 set --global --export LESS "-FgiJKMRW -z-4 --incsearch --mouse --use-color -DSky -DPkw"
 set --global --export LESSHISTFILE (set -q XDG_STATE_HOME; and echo $XDG_STATE_HOME; or echo $HOME/.local/state)/less/history
