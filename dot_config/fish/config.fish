@@ -49,9 +49,7 @@ if status is-interactive
     abbr --add bup brew upgrade
     abbr --add la ls -lAh
 
-    abbr --add awslocal aws --endpoint-url=http://localhost:4566 --cli-auto-prompt
     abbr --add docker-balus 'docker system prune -fa && docker volume ls -q | xargs docker volume rm'
-    abbr --add docker-run-here 'docker run --volume=$PWD:/srv:cached -w=/srv'
     abbr --add vimtutor vimtutor ja
 
     if type -q fzf
