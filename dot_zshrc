@@ -1,7 +1,15 @@
 # The interactive shell is fish. zsh stays for tools that run commands through
-# it, such as Claude Code, so this file only sets what those commands need.
+# it, such as Claude Code, and for the odd interactive zsh.
 umask 0022
+
+# Without these, macOS's /etc/zshrc keeps only 1000 entries and an interactive
+# zsh cuts ~/.zsh_history down to that size when it exits.
+HISTFILE=~/.zsh_history
+HISTSIZE=200000
+SAVEHIST=200000
 
 if (( $+commands[mise] )); then
   eval "$(mise activate zsh)"
 fi
+
+[ -f $HOME/.zshrc_mine ] && source $HOME/.zshrc_mine
