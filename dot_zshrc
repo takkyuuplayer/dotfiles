@@ -1,118 +1,15 @@
+# The interactive shell is fish. zsh stays for tools that run commands through
+# it, such as Claude Code, and for the odd interactive zsh.
 umask 0022
 
-export ZSH=$HOME/.config/zsh/oh-my-zsh
-
-if [ ! -d $ZSH ] ; then
-    echo "==> oh-my-zsh not found. Installing."
-    git clone --depth=1 https://github.com/robbyrussell/oh-my-zsh.git $ZSH
-fi
-
-###################################################
-# https://github.com/robbyrussell/oh-my-zsh/blob/master/templates/zshrc.zsh-template
-###################################################
-DISABLE_UPDATE_PROMPT=true
-ZSH_THEME=""
-CASE_SENSITIVE="true"
-plugins=(
-    aws
-    brew
-    mise
-    docker
-    docker-compose
-    fzf
-    git
-    gnu-utils
-    terraform
-    vi-mode
-)
-source $ZSH/oh-my-zsh.sh
-
-ZSH_THEME_GIT_PROMPT_PREFIX="%{$fg[green]%}["
-ZSH_THEME_GIT_PROMPT_SUFFIX="]%{$reset_color%}"
-ZSH_THEME_GIT_PROMPT_DIRTY=" %{$fg[red]%}*%{$fg[green]%}"
-ZSH_THEME_GIT_PROMPT_CLEAN=""
-
-PROMPT=$'%{$fg_bold[green]%}%n@%m %{$fg[blue]%}%D{[%F %T]} %{$reset_color%}%{$fg[white]%}[%~]%{$reset_color%} $(git_prompt_info)\
-%{$fg[blue]%}%{$fg_bold[blue]%}$%{$reset_color%} '
-
-###################################################
-# history
-###################################################
+# Without these, macOS's /etc/zshrc keeps only 1000 entries and an interactive
+# zsh cuts ~/.zsh_history down to that size when it exits.
 HISTFILE=~/.zsh_history
 HISTSIZE=200000
 SAVEHIST=200000
-setopt hist_ignore_dups     # ignore duplication command history list
-setopt share_history        # share command history data
-setopt hist_ignore_space    # start [space], no history
-autoload history-search-end
-zle -N history-beginning-search-backward-end history-search-end
-zle -N history-beginning-search-forward-end history-search-end
-bindkey '^P' history-beginning-search-backward
-bindkey '^N' history-beginning-search-forward
-bindkey '^R' history-incremental-search-backward
 
-###################################################
-# zsh setting
-###################################################
-
-setopt auto_pushd       # $ cd -[TAB]
-setopt correct          # command correction
-setopt list_packed      # compact ls
-setopt nolistbeep       # no beep sound
-setopt noautoremoveslash        # no omit directory/
-PROMPT_EOL_MARK=""      # hide the "%" mark printed after output without a trailing newline
-
-###################################################
-# aliases and functions
-###################################################
-if (( $+commands[colordiff] )); then
-  alias diff='colordiff -u'
-else
-  alias diff='diff -u'
+if (( $+commands[mise] )); then
+  eval "$(mise activate zsh)"
 fi
 
-alias awslocal="aws --endpoint-url=http://localhost:4566 --cli-auto-prompt"
-alias docker-balus="docker system prune -fa && docker volume ls -q | xargs docker volume rm"
-alias docker-run-here="docker run --volume=\$PWD:/srv:cached -w=/srv"
-alias mkdir="mkdir -p"
-if (( $+commands[nvim] )); then
-  alias vim="nvim"
-fi
-alias vimtutor="vimtutor ja"
-
-docker-image-versions() {
-  curl -s "https://registry.hub.docker.com/v2/repositories/$1/tags/" | jq "." | grep name | sort
-}
-
-git-clone-many() {
-  gh repo list "$1" --limit "${2:-30}" --no-archived --json url --jq '.[].url' | ghq get -p -P
-}
-
-###################################################
-# etc
-###################################################
 [ -f $HOME/.zshrc_mine ] && source $HOME/.zshrc_mine
-
-function ghq-fzf() {
-  local selected_dir=$(ghq list | fzf --query="$LBUFFER")
-
-  if [ -n "$selected_dir" ]; then
-    BUFFER="cd $(ghq root)/${selected_dir}"
-    zle accept-line
-  fi
-
-  zle reset-prompt
-}
-
-zle -N ghq-fzf
-bindkey "" ghq-fzf
-
-if (( $+commands[git-wt] )); then
-  eval "$(git wt --init zsh)"
-
-  function cdwt() {
-    local dir
-    dir=$(git-wt | fzf --header-lines=1 | awk '{if ($1 == "*") print $2; else print $1}')
-    [ -n "$dir" ] && cd "$dir"
-  }
-fi
