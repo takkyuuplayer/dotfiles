@@ -7,10 +7,6 @@ end
 # Later calls go first in PATH, so the order matches the old .zprofile.
 fish_add_path --global --move --path /opt/homebrew/opt/curl/bin
 fish_add_path --global --move --path $HOME/go/bin
-if test -d $HOME/.deno
-    set --global --export DENO_INSTALL $HOME/.deno
-    fish_add_path --global --move --path $DENO_INSTALL/bin
-end
 fish_add_path --global --move --path $HOME/.cargo/bin
 fish_add_path --global --move --path $HOME/.local/bin
 fish_add_path --global --move --path --append $HOME/.docker/bin

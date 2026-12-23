@@ -17,11 +17,6 @@ if (( $+commands[go] )); then
   path=("$HOME/go/bin" "${path[@]}")
 fi
 
-if [ -d "$HOME/.deno" ]; then
-  export DENO_INSTALL="$HOME/.deno"
-  path=("$DENO_INSTALL/bin" "${path[@]}")
-fi
-
 if [ -d "$HOME/.cargo" ]; then
   path=("$HOME/.cargo/bin" "${path[@]}")
 fi
