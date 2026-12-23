@@ -1,13 +1,5 @@
 umask 0022
 
-if test -x /opt/homebrew/bin/brew
-    /opt/homebrew/bin/brew shellenv fish | source
-end
-
-# Later calls go first in PATH, so the order matches the old .zprofile.
-fish_add_path --global --move --path /opt/homebrew/opt/curl/bin
-fish_add_path --global --move --path $HOME/go/bin
-
 if type -q nvim
     set --global --export EDITOR nvim
 else
