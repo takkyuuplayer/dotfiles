@@ -1,15 +1,6 @@
 {
   "version": 3,
   "skills": {
-    "cosense": {
-      "source": "helpfeel/cosense-cli",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/helpfeel/cosense-cli.git",
-      "skillPath": "skills/cosense/SKILL.md",
-      "skillFolderHash": "f8ca26b79c7799934a6d436af2b3cf42ff5c6d08",
-      "installedAt": "2026-09-03T01:01:45.966Z",
-      "updatedAt": "2026-11-16T15:00:00.577Z"
-    },
     "grilling": {
       "source": "mattpocock/skills",
       "sourceType": "github",
