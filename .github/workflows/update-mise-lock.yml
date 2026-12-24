@@ -60,6 +60,8 @@ jobs:
           PATCH: ${{ needs.update-lock.outputs.patch }}
           BRANCH: update-mise-lock
           TITLE: "chore(mise): update lock"
+          # Separated by spaces. Without the last slash, nodejs.org.evil.example passes.
+          DOWNLOAD_ORIGINS: https://nodejs.org/dist/
         run: |
           # --include: a compromised first job must not reach other files.
           # Not all of .mise/, because mise also runs hooks from .mise/config.toml.
@@ -68,15 +70,25 @@ jobs:
           # --include checks only the new name of a renamed file, not the old one.
           git diff --cached --exit-code --name-only -- . \
             ':!dot_config/mise/mise.lock' ':!dot_config/mise/.mise/locks'
+          # Regular files only; 000000 is a deleted one.
+          git diff --cached --raw |
+            awk '$2 !~ /^(100644|000000)$/ { print; bad = 1 } END { exit bad }'
+          # Escapes and multi-line strings are refused too: they could hide a URL.
+          lock=$(git show :dot_config/mise/mise.lock)
+          for origin in $DOWNLOAD_ORIGINS; do
+            lock=${lock//"$origin"/<allowed>}
+          done
+          if grep -v '^#' <<< "$lock" | grep -iE "https?:|[\\[:cntrl:]]|\"\"\"|'''"; then
+            echo 'mise.lock: the lines above are not covered by DOWNLOAD_ORIGINS'
+            exit 1
+          fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git switch --create "$BRANCH"
           git commit --message "$TITLE"
           git push --force origin "$BRANCH"
-          # A fork can open a pull request from a branch with the same name.
-          own_open_prs=$(gh pr list --head "$BRANCH" --state open --json isCrossRepository \
-            --jq 'map(select(.isCrossRepository | not)) | length')
-          if [ "$own_open_prs" = 0 ]; then
+          # --app: anyone can open one from a fork branch with the same name.
+          if [ "$(gh pr list --head "$BRANCH" --state open --app github-actions --json number --jq length)" = 0 ]; then
             gh pr create --head "$BRANCH" --title "$TITLE" \
               --body 'Monthly update of `dot_config/mise/mise.lock` by the `Update mise lock` workflow.'
           fi

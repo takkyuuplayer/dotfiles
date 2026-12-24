@@ -75,7 +75,7 @@ $ make git/ignore
 $ make gh
 ```
 
-- `gh merge-ready` : squash-merges PRs opened by Dependabot or GitHub Actions whose checks have passed or that have no checks. See `gh merge-ready --help`.
+- `gh merge-ready` : squash-merges Dependabot PRs and the monthly mise lock PR (see below) when their checks have passed or they have no checks. See `gh merge-ready --help`.
 
 ## mise
 
@@ -91,7 +91,8 @@ $ mise up               # upgrade ahead of the monthly update, then commit mise.
 
 On the first day of each month the `Update mise lock` workflow opens a pull request that moves the
 lock to the newest versions released at least 7 days ago (`minimum_release_age`). Merge it with
-`gh merge-ready`, then `git pull` and `make mise`.
+`gh merge-ready`, then `git pull` and `make mise`. When you add a tool, also add its download origin
+to `DOWNLOAD_ORIGINS` in the workflow; otherwise the monthly run fails.
 
 The workflow needs **Allow GitHub Actions to create and approve pull requests** in the repository's
 Actions settings.
