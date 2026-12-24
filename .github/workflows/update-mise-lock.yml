@@ -7,6 +7,10 @@ on:
 
 permissions: {}
 
+defaults:
+  run:
+    shell: bash # adds pipefail, which the default shell does not have
+
 # Two jobs, not one: a step can replace `git` or `gh` for later steps of its
 # job, so the job that runs mise must not hold a token that can write.
 jobs:
@@ -38,12 +42,12 @@ jobs:
       - name: Export the change
         id: diff
         run: |
-          set -- dot_config/mise/mise.lock dot_config/mise/.mise/locks
           git add --all dot_config/mise
-          git diff --cached --quiet -- "$@" && exit 0
+          git diff --cached --quiet && exit 0
           # gzip: the patch reaches the next job in an environment variable,
           # which Linux limits to 128 KiB.
-          echo "patch=$(git diff --cached --binary -- "$@" | gzip | base64 --wrap=0)" >> "$GITHUB_OUTPUT"
+          patch=$(git diff --cached --binary | gzip | base64 --wrap=0)
+          echo "patch=$patch" >> "$GITHUB_OUTPUT"
 
   open-pull-request:
     needs: update-lock
@@ -60,28 +64,35 @@ jobs:
           PATCH: ${{ needs.update-lock.outputs.patch }}
           BRANCH: update-mise-lock
           TITLE: "chore(mise): update lock"
-          # Separated by spaces. Without the last slash, nodejs.org.evil.example passes.
-          DOWNLOAD_ORIGINS: https://nodejs.org/dist/
+          LOCK: dot_config/mise/mise.lock
+          DOWNLOAD_ORIGINS: https://nodejs.org/dist/ # separated by spaces
         run: |
-          # --include: a compromised first job must not reach other files.
-          # Not all of .mise/, because mise also runs hooks from .mise/config.toml.
-          echo "$PATCH" | base64 --decode | gunzip |
-            git apply --index --include='dot_config/mise/mise.lock' --include='dot_config/mise/.mise/locks/*'
-          # --include checks only the new name of a renamed file, not the old one.
-          git diff --cached --exit-code --name-only -- . \
-            ':!dot_config/mise/mise.lock' ':!dot_config/mise/.mise/locks'
-          # Regular files only; 000000 is a deleted one.
-          git diff --cached --raw |
-            awk '$2 !~ /^(100644|000000)$/ { print; bad = 1 } END { exit bad }'
-          # Escapes and multi-line strings are refused too: they could hide a URL.
-          lock=$(git show :dot_config/mise/mise.lock)
-          for origin in $DOWNLOAD_ORIGINS; do
-            lock=${lock//"$origin"/<allowed>}
-          done
-          if grep -v '^#' <<< "$lock" | grep -iE "https?:|[\\[:cntrl:]]|\"\"\"|'''"; then
-            echo 'mise.lock: the lines above are not covered by DOWNLOAD_ORIGINS'
+          echo "$PATCH" | base64 --decode | gunzip | git apply --index
+
+          change=$(git diff --cached --raw --no-renames)
+          if [ "$(cut -d ' ' -f 2,5- <<< "$change")" != "100644 M"$'\t'"$LOCK" ]; then
+            echo "The patch must edit $LOCK only, and keep it a regular file. It has:"
+            echo "$change"
             exit 1
           fi
+
+          # Not a search for bad lines: mise.lock can also change where a tool
+          # comes from without a URL, for example with `backend`.
+          origins=${DOWNLOAD_ORIGINS//./[.]}
+          hide_values() {
+            sed -E '
+              s/^version = "[0-9][0-9A-Za-z.+-]*"$/version = (any)/
+              s/^(checksum = "[0-9a-z]+:)[0-9a-f]+"$/\1(any)/
+              /[.][.]/! s#^url = "('"${origins// /|}"')[0-9A-Za-z._/+-]*"$#url = (allowed)#
+            '
+          }
+          old=$(git show "HEAD:$LOCK" | hide_values)
+          new=$(git show ":$LOCK" | hide_values)
+          diff <(echo "$old") <(echo "$new") || {
+            echo "Only versions, checksums and URLs under DOWNLOAD_ORIGINS may change in $LOCK."
+            exit 1
+          }
+
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git switch --create "$BRANCH"

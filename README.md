@@ -91,8 +91,11 @@ $ mise up               # upgrade ahead of the monthly update, then commit mise.
 
 On the first day of each month the `Update mise lock` workflow opens a pull request that moves the
 lock to the newest versions released at least 7 days ago (`minimum_release_age`). Merge it with
-`gh merge-ready`, then `git pull` and `make mise`. When you add a tool, also add its download origin
-to `DOWNLOAD_ORIGINS` in the workflow; otherwise the monthly run fails.
+`gh merge-ready`, then `git pull` and `make mise`.
+
+The workflow only updates versions of tools that are already in the lock. After adding a tool, or
+when the workflow fails because the lock changed in another way, run `mise lock --global` on the Mac
+and commit the result; a tool from a new site also needs it in `DOWNLOAD_ORIGINS` in the workflow.
 
 The workflow needs **Allow GitHub Actions to create and approve pull requests** in the repository's
 Actions settings.
