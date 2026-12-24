@@ -75,7 +75,7 @@ $ make git/ignore
 $ make gh
 ```
 
-- `gh merge-ready` : squash-merges PRs opened by Dependabot or GitHub Actions whose checks have passed or that have no checks. See `gh merge-ready --help`.
+- `gh merge-ready` : squash-merges Dependabot PRs whose checks have passed or that have no checks. See `gh merge-ready --help`.
 
 ## mise
 
@@ -89,16 +89,15 @@ $ mise use -g go@latest # add a tool, then commit config.toml and mise.lock
 $ mise up               # upgrade ahead of the monthly update, then commit mise.lock
 ```
 
-On the first day of each month the `Update mise lock` workflow opens a pull request that moves the
-lock to the newest versions released at least 7 days ago (`minimum_release_age`). Merge it with
-`gh merge-ready`, then `git pull` and `make mise`.
+On the first day of each month the `Update mise lock` workflow moves the lock to the newest versions
+released at least 7 days ago (`minimum_release_age`). It commits to `main` after checking that only
+versions, checksums and allowed URLs changed. Then run `git pull` and `make mise`.
 
 The workflow only updates versions of tools that are already in the lock. After adding a tool, or
 when the workflow fails because the lock changed in another way, run `mise lock --global` on the Mac
 and commit the result; a tool from a new site also needs it in `DOWNLOAD_ORIGINS` in the workflow.
 
-The workflow needs **Allow GitHub Actions to create and approve pull requests** in the repository's
-Actions settings.
+The push fails if a branch rule stops GitHub Actions from pushing to `main`.
 
 ## macOS security
 

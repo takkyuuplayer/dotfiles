@@ -15,8 +15,7 @@ defaults:
 # job, so the job that runs mise must not hold a token that can write.
 jobs:
   update-lock:
-    # Only from main: a run from another branch would put that branch's commits
-    # into the pull request.
+    # Only from main: a run from another branch would push that branch's commits.
     if: github.repository == 'takkyuuplayer/dotfiles' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -44,30 +43,24 @@ jobs:
         run: |
           git add --all dot_config/mise
           git diff --cached --quiet && exit 0
-          # gzip: the patch reaches the next job in an environment variable,
-          # which Linux limits to 128 KiB.
-          patch=$(git diff --cached --binary | gzip | base64 --wrap=0)
+          patch=$(git diff --cached --binary | base64 --wrap=0)
           echo "patch=$patch" >> "$GITHUB_OUTPUT"
 
-  open-pull-request:
+  push-lock:
     needs: update-lock
     if: needs.update-lock.outputs.patch != ''
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      pull-requests: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Open or update the pull request
+      - name: Check and push the change
         env:
-          GH_TOKEN: ${{ github.token }}
           PATCH: ${{ needs.update-lock.outputs.patch }}
-          BRANCH: update-mise-lock
-          TITLE: "chore(mise): update lock"
           LOCK: dot_config/mise/mise.lock
           DOWNLOAD_ORIGINS: https://nodejs.org/dist/ # separated by spaces
         run: |
-          echo "$PATCH" | base64 --decode | gunzip | git apply --index
+          echo "$PATCH" | base64 --decode | git apply --index
 
           change=$(git diff --cached --raw --no-renames)
           if [ "$(cut -d ' ' -f 2,5- <<< "$change")" != "100644 M"$'\t'"$LOCK" ]; then
@@ -97,12 +90,5 @@ jobs:
 
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git switch --create "$BRANCH"
-          git commit --message "$TITLE"
-          git push --force origin "$BRANCH"
-          # --app: anyone can open one from a fork branch with the same name.
-          open_prs=$(gh pr list --head "$BRANCH" --state open --app github-actions --json number --jq length)
-          if [ "$open_prs" = 0 ]; then
-            gh pr create --head "$BRANCH" --title "$TITLE" \
-              --body 'Monthly update of `dot_config/mise/mise.lock` by the `Update mise lock` workflow.'
-          fi
+          git commit --message 'chore(mise): update lock'
+          git push origin HEAD:main
