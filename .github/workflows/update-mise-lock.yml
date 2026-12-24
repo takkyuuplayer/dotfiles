@@ -7,6 +7,12 @@ on:
 
 permissions: {}
 
+# Both are lists separated by spaces. To update one more tool every month, add its
+# name and the start of its download URLs. Other tools in the lock do not change.
+env:
+  TOOL_NAMES: node
+  DOWNLOAD_ORIGINS: https://nodejs.org/dist/
+
 defaults:
   run:
     shell: bash # adds pipefail, which the default shell does not have
@@ -37,7 +43,7 @@ jobs:
           # Without this, mise does not treat the file as the global config.
           MISE_GLOBAL_CONFIG_FILE: ${{ github.workspace }}/dot_config/mise/config.toml
           GITHUB_TOKEN: ${{ github.token }}
-        run: mise lock --global --bump
+        run: mise lock --global --bump $TOOL_NAMES
       - name: Export the change
         id: diff
         run: |
@@ -58,7 +64,6 @@ jobs:
         env:
           PATCH: ${{ needs.update-lock.outputs.patch }}
           LOCK: dot_config/mise/mise.lock
-          DOWNLOAD_ORIGINS: https://nodejs.org/dist/ # separated by spaces
         run: |
           echo "$PATCH" | base64 --decode | git apply --index
 
@@ -71,22 +76,36 @@ jobs:
 
           # Not a search for bad lines: mise.lock can also change where a tool
           # comes from without a URL, for example with `backend`.
+          names=${TOOL_NAMES// /|}
           origins=${DOWNLOAD_ORIGINS//./[.]}
           hide_values() {
             sed -E '
               # so that a literal (any) in the file is not taken for a hidden value
               s/[(]/((/g
-              s/^version = "[0-9][0-9A-Za-z.+-]*"$/version = (any)/
-              s/^(checksum = "[0-9a-z]+:)[0-9a-f]+"$/\1(any)/
-              /[.][.]/! s#^url = "('"${origins// /|}"')[0-9A-Za-z._/+-]*"$#url = (allowed)#
+              \#^\[+tools\."?('"$names"')"?[].]#,/^$/ {
+                s/^version = "[0-9][0-9A-Za-z.+-]*"$/version = (any)/
+                s/^(checksum = "[0-9a-z]+:)[0-9a-f]+"$/\1(any)/
+                /[.][.]/! s#^url = "('"${origins// /|}"')[0-9A-Za-z._/+-]*"$#url = (allowed)#
+              }
             '
           }
-          old=$(git show "HEAD:$LOCK" | hide_values)
-          new=$(git show ":$LOCK" | hide_values)
-          diff <(echo "$old") <(echo "$new") || {
-            echo "Only versions, checksums and URLs under DOWNLOAD_ORIGINS may change in $LOCK."
+          old=$(git show "HEAD:$LOCK")
+          new=$(git show ":$LOCK")
+          old_hidden=$(hide_values <<< "$old")
+          new_hidden=$(hide_values <<< "$new")
+          diff <(echo "$old_hidden") <(echo "$new_hidden") || {
+            echo "Only versions, checksums and URLs of TOOL_NAMES may change in $LOCK,"
+            echo "and the URLs must be under DOWNLOAD_ORIGINS."
             exit 1
           }
+
+          paste -d ' ' <(grep '^version = ' <<< "$old") <(grep '^version = ' <<< "$new") |
+            while read -r _ _ from _ _ to; do
+              printf '%s\n' "$from" "$to" | tr -d '"' | sort --version-sort --check=quiet || {
+                echo "A version went down: $from -> $to"
+                exit 1
+              }
+            done
 
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'

@@ -85,17 +85,18 @@ writes its changes into this repository:
 
 ```bash
 $ make mise             # install what the lock says
-$ mise use -g go@latest # add a tool, then commit config.toml and mise.lock
+$ mise use -g go@latest # add a tool, then commit dot_config/mise
 $ mise up               # upgrade ahead of the monthly update, then commit mise.lock
 ```
 
-On the first day of each month the `Update mise lock` workflow moves the lock to the newest versions
+On the first day of each month the `Update mise lock` workflow moves the lock to the newest version
 released at least 7 days ago (`minimum_release_age`). It commits to `main` after checking that only
-versions, checksums and allowed URLs changed. Then run `git pull` and `make mise`.
+versions, checksums and allowed URLs changed, and that no version went down. Then run `git pull` and `make mise`.
 
-The workflow only updates versions of tools that are already in the lock. After adding a tool, or
-when the workflow fails because the lock changed in another way, run `mise lock --global` on the Mac
-and commit the result; a tool from a new site also needs it in `DOWNLOAD_ORIGINS` in the workflow.
+The workflow updates only the tools named in it, today `node`. Other tools stay on their locked version
+until you run `mise up` on the Mac and commit `dot_config/mise`. To add a tool to the monthly update,
+add its name and its download site at the top of the workflow. This does not work for npm tools,
+because their extra lock files are refused.
 
 The push fails if a branch rule stops GitHub Actions from pushing to `main`.
 
