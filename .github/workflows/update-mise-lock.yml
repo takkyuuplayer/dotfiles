@@ -88,7 +88,8 @@ jobs:
           git commit --message "$TITLE"
           git push --force origin "$BRANCH"
           # --app: anyone can open one from a fork branch with the same name.
-          if [ "$(gh pr list --head "$BRANCH" --state open --app github-actions --json number --jq length)" = 0 ]; then
+          open_prs=$(gh pr list --head "$BRANCH" --state open --app github-actions --json number --jq length)
+          if [ "$open_prs" = 0 ]; then
             gh pr create --head "$BRANCH" --title "$TITLE" \
               --body 'Monthly update of `dot_config/mise/mise.lock` by the `Update mise lock` workflow.'
           fi
