@@ -1,0 +1,4 @@
+defense-factory@openai-curated-remote
+github@openai-curated-remote
+slack@openai-curated-remote
+superpowers@openai-curated-remote

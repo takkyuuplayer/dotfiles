@@ -1,0 +1,43 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+tmp=$(mktemp -d .plugins.XXXXXXXX)
+trap 'rm -rf "$tmp"' EXIT
+
+# Codex can exit successfully with a partial catalog when the remote request fails.
+if ! codex plugin list --json > "$tmp/list.json" 2> "$tmp/stderr"; then
+    cat "$tmp/stderr" >&2
+    exit 1
+fi
+cat "$tmp/stderr" >&2
+if grep -qi 'failed to list remote marketplace plugins' "$tmp/stderr"; then
+    exit 1
+fi
+jq -e '.installed | type == "array"' "$tmp/list.json" > /dev/null
+
+case "$1" in
+    dump)
+        jq -r '.installed[]
+            | select(.enabled and .installPolicy == "AVAILABLE")
+            | select(.marketplaceName != "openai-bundled" and .marketplaceName != "openai-primary-runtime")
+            | .pluginId' "$tmp/list.json" | LC_ALL=C sort -u > "$tmp/plugins.txt"
+        if [[ ! -s "$tmp/plugins.txt" ]]; then
+            echo "No matching plugins. Keeping plugins.txt unchanged." >&2
+            exit 1
+        fi
+        mv "$tmp/plugins.txt" plugins.txt
+        ;;
+    install)
+        # Include disabled plugins so a local opt-out survives installation.
+        jq -r '.installed[].pluginId' "$tmp/list.json" > "$tmp/installed"
+        status=0
+        while IFS= read -r plugin || [[ -n "$plugin" ]]; do
+            [[ -n "$plugin" ]] || continue
+            grep -Fxq -- "$plugin" "$tmp/installed" && continue
+            codex plugin add "$plugin" < /dev/null || status=1
+        done < plugins.txt
+        exit "$status"
+        ;;
+    *) exit 2 ;;
+esac

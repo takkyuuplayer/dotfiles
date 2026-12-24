@@ -26,6 +26,19 @@ $ make link
   [`skills`](https://github.com/vercel-labs/skills) CLI writes into it
 - `~/.claude/skills/<skill>` : one link per skill, the only user-level location Claude Code reads
 
+### Plugins
+
+Claude Code uses `dot_claude/settings.json`. Manage Codex plugins separately with the Codex CLI and jq.
+
+```bash
+$ make codex/dump  # save enabled AVAILABLE plugins outside the bundled and primary runtime marketplaces
+$ make codex       # same as make codex/plugins
+```
+
+`codex/plugins.txt` stores one unpinned `plugin@marketplace` per line. Register any custom
+marketplaces separately. Installation adds missing plugins and leaves disabled or extra plugins
+alone. A failed remote listing or empty selection leaves the saved file unchanged.
+
 ### Third-party skills
 
 Skills maintained outside this repository live under `dot_agents/skills/` like the handwritten ones,

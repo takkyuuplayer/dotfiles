@@ -35,6 +35,15 @@ mise:
 skills/update:
 	npx --yes skills update --global --yes
 
+.PHONY: codex codex/dump codex/plugins
+codex: codex/plugins
+
+codex/dump:
+	@$(DIR)codex/plugins dump
+
+codex/plugins:
+	@$(DIR)codex/plugins install
+
 VSCODE_CONFIG_DIR=${HOME}/Library/Application\ Support/Code/User
 VSCODE_CONFIG_FILES=settings.json keybindings.json snippets
 

@@ -1,6 +1,7 @@
 Brewfile
 Makefile
 .agents/skills
+codex
 gh-extensions
 gitignore
 mac
