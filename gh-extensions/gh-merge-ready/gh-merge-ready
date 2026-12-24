@@ -7,16 +7,14 @@ Usage: gh merge-ready [options]
 
 Squash-merge every open, non-draft PR whose checks have all passed. PRs with
 failing or pending checks are skipped. PRs with no checks are merged once their
-head commit is older than 10 minutes. Bot PRs from a fork are always skipped.
-Only PRs opened by Dependabot or GitHub Actions in the authenticated user's
-repositories are considered unless told otherwise.
+head commit is older than 10 minutes. Only Dependabot PRs in the authenticated
+user's repositories are considered unless told otherwise.
 
 Options:
   -o, --owner <owner>      Repository owner to search (default: authenticated user)
   -R, --repo <owner/repo>  Limit to this repository; repeatable, not with --owner
-  -a, --author <login>     Filter by author, "app/<name>" for a GitHub App;
-                           repeatable (default: app/dependabot and
-                           app/github-actions; '' for any author)
+  -a, --author <login>     Filter by author, "app/<name>" for a GitHub App
+                           (default: app/dependabot; '' for any author)
   -n, --dry-run            List the PRs that would be merged, without merging
   -h, --help               Show this help
 EOS
@@ -29,7 +27,7 @@ die() {
 
 owner=""
 repos=()
-authors=()
+author="app/dependabot"
 dry_run=false
 
 while [ $# -gt 0 ]; do
@@ -47,7 +45,7 @@ while [ $# -gt 0 ]; do
     -a | --author)
       # An empty value is legal here: it drops the author filter entirely.
       [ $# -ge 2 ] || die "missing value for $1"
-      authors+=("$2")
+      author=$2
       shift 2
       ;;
     -n | --dry-run)
@@ -65,16 +63,8 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-[ ${#authors[@]} -gt 0 ] || authors=(app/dependabot app/github-actions)
-
-for author in "${authors[@]}"; do
-  if [ -z "$author" ]; then
-    authors=("")
-    break
-  fi
-done
-
 search="is:pr is:open archived:false draft:false"
+[ -z "$author" ] || search+=" author:$author"
 
 if [ ${#repos[@]} -gt 0 ]; then
   [ -z "$owner" ] || die "--repo and --owner are mutually exclusive"
@@ -92,20 +82,13 @@ fi
 # A PR with no checks must wait a while, because CI may not have registered its
 # checks yet right after a push.
 # gh pr checks is not used: it exits 1 for both failing and no checks.
-# Trusting the author is not enough for a bot: a PR from a fork can hold code
-# that the bot did not write.
-# One search per author, so that the result does not depend on how GitHub
-# joins repeated author: qualifiers.
-find_prs() {
-  gh api graphql --paginate -F search="$1" -f query='
+prs=$(gh api graphql --paginate -F search="$search" -f query='
   query($search: String!, $endCursor: String) {
     search(query: $search, type: ISSUE, first: 100, after: $endCursor) {
       pageInfo { hasNextPage endCursor }
       nodes {
         ... on PullRequest {
           url
-          isCrossRepository
-          author { __typename }
           commits(last: 1) {
             nodes { commit { oid committedDate statusCheckRollup { state } } }
           }
@@ -114,21 +97,13 @@ find_prs() {
     }
   }' --jq '
   .data.search.nodes[]
-  | (.isCrossRepository and .author.__typename == "Bot") as $bot_from_fork
   | .url + " " + (.commits.nodes[0].commit
     | .oid + " " + (
-      if $bot_from_fork then "bot PR from a fork"
-      elif .statusCheckRollup.state == "SUCCESS" then "ready"
+      if .statusCheckRollup.state == "SUCCESS" then "ready"
       elif .statusCheckRollup != null then "checks not passing"
       elif (.committedDate | fromdateiso8601) < now - 600 then "ready"
       else "no checks yet"
-      end))'
-}
-
-prs=""
-for author in "${authors[@]}"; do
-  prs+=$(find_prs "$search${author:+ author:$author}")$'\n'
-done
+      end))')
 
 status=0
 
