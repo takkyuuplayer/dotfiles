@@ -8,7 +8,8 @@ on:
 permissions: {}
 
 # Both are lists separated by spaces. To update one more tool every month, add its
-# name and the start of its download URLs. Other tools in the lock do not change.
+# name and the start of its download URLs. Every named tool may then use any of
+# these URLs. Other tools in the lock do not change.
 env:
   TOOL_NAMES: node
   DOWNLOAD_ORIGINS: https://nodejs.org/dist/
