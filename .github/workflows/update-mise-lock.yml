@@ -11,8 +11,8 @@ defaults:
   run:
     shell: bash # adds pipefail, which the default shell does not have
 
-# Two jobs, not one: a step can replace `git` or `gh` for later steps of its
-# job, so the job that runs mise must not hold a token that can write.
+# Two jobs, not one: a step can replace `git` for later steps of its job, so the
+# job that runs mise must not hold a token that can write.
 jobs:
   update-lock:
     # Only from main: a run from another branch would push that branch's commits.
