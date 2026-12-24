@@ -6,6 +6,9 @@ Managed by [chezmoi](https://www.chezmoi.io/)
 
 ### macOS
 
+Install [Homebrew](https://docs.brew.sh/Installation) first. On an Apple Silicon Mac, use the `.pkg`
+installer from the [latest release](https://github.com/Homebrew/brew/releases/latest).
+
 ```bash
 $ brew install chezmoi
 $ chezmoi init --apply --mode symlink --verbose takkyuuplayer
