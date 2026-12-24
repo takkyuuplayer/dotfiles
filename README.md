@@ -77,6 +77,40 @@ $ make gh
 
 - `gh merge-ready` : squash-merges Dependabot PRs whose checks have passed or that have no checks. See `gh merge-ready --help`.
 
+## Neovim
+
+`dot_config/nvim/init.lua` uses no plugins, so starting `nvim` never runs code fetched from the network.
+It is set up for reading code only: jumping with the built-in LSP client, and opening GitHub pages with `gh`. It needs Neovim 0.12 or later.
+
+Language servers are not installed automatically. Install one when it is needed:
+
+```bash
+$ mise use -g go:golang.org/x/tools/gopls
+$ mise use -g npm:typescript # 7 or later, which includes the language server for TypeScript and JavaScript
+$ mise use -g rust-analyzer
+$ mise use gem:ruby-lsp # in each Ruby repository
+```
+
+Start `nvim` inside a repository to use the versions in its mise config.
+
+ruby-lsp and rust-analyzer run code of the repository they open, so `nvim` asks before starting them
+in a new one. For a submodule or a nested repository, the question is about the outermost one. Trusted
+directories are listed in `~/.local/state/nvim/lsp_trusted_dirs`, one per line. Each covers everything
+under it, so a parent directory can be added by hand. Trusting a repository also means trusting the
+directories above it, because Bundler can use a `Gemfile` there, and Cargo and rustup read
+`.cargo/config.toml` and `rust-toolchain.toml` there, so keep repositories under a directory that only
+you write to.
+
+`,p` finds files (`:Find name`, completed with Tab) and `,gg` searches them (`:Grep pattern`, one regular
+expression that needs no quotes).
+
+Plugins installed by the previous configuration are no longer loaded but stay on disk. Remove them once with:
+
+```bash
+$ rm -rf ~/.local/share/nvim/lazy ~/.local/share/nvim/mason ~/.local/state/nvim/lazy ~/.config/nvim/lazy-lock.json ~/yankring_history_v2.txt
+$ rm -rf ~/.config/github-copilot # the token copilot.vim used; other Copilot tools may share it
+```
+
 ## macOS security
 
 `make mac` applies basic security settings in case the Mac is lost or left unattended:
