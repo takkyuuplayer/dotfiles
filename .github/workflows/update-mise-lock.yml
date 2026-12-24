@@ -81,6 +81,8 @@ jobs:
           origins=${DOWNLOAD_ORIGINS//./[.]}
           hide_values() {
             sed -E '
+              # so that a literal (any) in the file is not taken for a hidden value
+              s/[(]/((/g
               s/^version = "[0-9][0-9A-Za-z.+-]*"$/version = (any)/
               s/^(checksum = "[0-9a-z]+:)[0-9a-f]+"$/\1(any)/
               /[.][.]/! s#^url = "('"${origins// /|}"')[0-9A-Za-z._/+-]*"$#url = (allowed)#
