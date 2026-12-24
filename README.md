@@ -43,8 +43,7 @@ alone. A failed remote listing or empty selection leaves the saved file unchange
 Skills are managed directly in this repository. Review the content of a third-party skill before copying
 it into `dot_agents/skills/`, keep its license next to it, and record its source here:
 
-- `grilling` : [mattpocock/skills](https://github.com/mattpocock/skills/tree/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/productivity/grilling)
-  at `5863806dd4e15c63174bee4e7515a4256792ecfa`, MIT
+- `grilling` : [mattpocock/skills@5863806](https://github.com/mattpocock/skills/tree/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/productivity/grilling), MIT
 
 Run `make link` afterwards so that a newly added skill also reaches `~/.claude/skills`.
 
