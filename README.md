@@ -109,13 +109,6 @@ you write to.
 `,p` finds files (`:Find name`, completed with Tab) and `,gg` searches them (`:Grep pattern`, one regular
 expression that needs no quotes).
 
-Plugins installed by the previous configuration are no longer loaded but stay on disk. Remove them once with:
-
-```bash
-$ rm -rf ~/.local/share/nvim/lazy ~/.local/share/nvim/mason ~/.local/state/nvim/lazy ~/.config/nvim/lazy-lock.json ~/yankring_history_v2.txt
-$ rm -rf ~/.config/github-copilot # the token copilot.vim used; other Copilot tools may share it
-```
-
 ## macOS security
 
 `make mac` applies basic security settings in case the Mac is lost or left unattended:
