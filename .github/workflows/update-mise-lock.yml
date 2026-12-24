@@ -11,7 +11,9 @@ permissions: {}
 # job, so the job that runs mise must not hold a token that can write.
 jobs:
   update-lock:
-    if: github.repository == 'takkyuuplayer/dotfiles'
+    # Only from main: a run from another branch would put that branch's commits
+    # into the pull request.
+    if: github.repository == 'takkyuuplayer/dotfiles' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -27,16 +29,21 @@ jobs:
           install: false
           cache: false
           minimum_release_age: 7d
-      # Without this, mise does not treat the file as the global config.
       - name: Update the lock
         env:
+          # Without this, mise does not treat the file as the global config.
           MISE_GLOBAL_CONFIG_FILE: ${{ github.workspace }}/dot_config/mise/config.toml
+          GITHUB_TOKEN: ${{ github.token }}
         run: mise lock --global --bump
       - name: Export the change
         id: diff
         run: |
+          set -- dot_config/mise/mise.lock dot_config/mise/.mise/locks
           git add --all dot_config/mise
-          echo "patch=$(git diff --cached --binary | base64 --wrap=0)" >> "$GITHUB_OUTPUT"
+          git diff --cached --quiet -- "$@" && exit 0
+          # gzip: the patch reaches the next job in an environment variable,
+          # which Linux limits to 128 KiB.
+          echo "patch=$(git diff --cached --binary -- "$@" | gzip | base64 --wrap=0)" >> "$GITHUB_OUTPUT"
 
   open-pull-request:
     needs: update-lock
@@ -55,13 +62,21 @@ jobs:
           TITLE: "chore(mise): update lock"
         run: |
           # --include: a compromised first job must not reach other files.
-          echo "$PATCH" | base64 --decode | git apply --index --include='dot_config/mise/*'
+          # Not all of .mise/, because mise also runs hooks from .mise/config.toml.
+          echo "$PATCH" | base64 --decode | gunzip |
+            git apply --index --include='dot_config/mise/mise.lock' --include='dot_config/mise/.mise/locks/*'
+          # --include checks only the new name of a renamed file, not the old one.
+          git diff --cached --exit-code --name-only -- . \
+            ':!dot_config/mise/mise.lock' ':!dot_config/mise/.mise/locks'
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git switch --create "$BRANCH"
           git commit --message "$TITLE"
           git push --force origin "$BRANCH"
-          if [ "$(gh pr list --head "$BRANCH" --state open --json number --jq length)" = 0 ]; then
+          # A fork can open a pull request from a branch with the same name.
+          own_open_prs=$(gh pr list --head "$BRANCH" --state open --json isCrossRepository \
+            --jq 'map(select(.isCrossRepository | not)) | length')
+          if [ "$own_open_prs" = 0 ]; then
             gh pr create --head "$BRANCH" --title "$TITLE" \
               --body 'Monthly update of `dot_config/mise/mise.lock` by the `Update mise lock` workflow.'
           fi
