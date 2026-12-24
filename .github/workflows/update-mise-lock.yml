@@ -1,0 +1,73 @@
+name: Update mise lock
+
+on:
+  schedule:
+    - cron: "0 0 1 * *" # 09:00 JST on the first day of each month
+  workflow_dispatch:
+
+permissions: {}
+
+# Two jobs, not one: a step can replace `git` or `gh` for the steps after it in
+# the same job, so the job that runs mise must not hold a token that can write.
+jobs:
+  update-lock:
+    # Forks have no use for the pull request.
+    if: github.repository == 'takkyuuplayer/dotfiles'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      patch: ${{ steps.diff.outputs.patch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # No pinned mise version: Dependabot cannot update one, and the Mac runs
+      # the newest Homebrew release anyway. The release age is the guard.
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
+        with:
+          install: false
+          cache: false
+          minimum_release_age: 7d
+      # The checkout has no ~/.config/mise link, so point mise at the file to
+      # make it read the settings and write the lock as it does on the Mac.
+      - name: Update the lock
+        env:
+          MISE_GLOBAL_CONFIG_FILE: ${{ github.workspace }}/dot_config/mise/config.toml
+        run: mise lock --global --bump
+      - name: Export the change
+        id: diff
+        run: |
+          git add --all dot_config/mise
+          echo "patch=$(git diff --cached --binary | base64 --wrap=0)" >> "$GITHUB_OUTPUT"
+
+  open-pull-request:
+    needs: update-lock
+    if: needs.update-lock.outputs.patch != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # git and gh from the runner, not a pull request action: one less
+      # third-party action to trust with the write token.
+      - name: Open or update the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PATCH: ${{ needs.update-lock.outputs.patch }}
+          BRANCH: update-mise-lock
+          TITLE: "chore(mise): update lock"
+        run: |
+          # --include keeps the pull request inside the mise directory even if
+          # the first job was compromised, so it is safe to merge unread.
+          echo "$PATCH" | base64 --decode | git apply --index --include='dot_config/mise/*'
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch --create "$BRANCH"
+          git commit --message "$TITLE"
+          git push --force origin "$BRANCH"
+          if [ "$(gh pr list --head "$BRANCH" --state open --json number --jq length)" = 0 ]; then
+            gh pr create --head "$BRANCH" --title "$TITLE" \
+              --body 'Monthly update of `dot_config/mise/mise.lock` by the `Update mise lock` workflow.'
+          fi

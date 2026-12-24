@@ -77,6 +77,25 @@ $ make gh
 
 - `gh merge-ready` : squash-merges PRs opened by Dependabot or GitHub Actions whose checks have passed or that have no checks. See `gh merge-ready --help`.
 
+## mise
+
+`dot_config/mise/mise.lock` fixes each tool in `dot_config/mise/config.toml` to one version, download
+URL and checksum, for `macos-arm64` only. chezmoi links it to `~/.config/mise/mise.lock`, so mise
+writes its changes into this repository:
+
+```bash
+$ make mise             # install what the lock says
+$ mise use -g go@latest # add a tool, then commit config.toml and mise.lock
+$ mise up               # upgrade ahead of the monthly update, then commit mise.lock
+```
+
+On the first day of each month the `Update mise lock` workflow opens a pull request that moves the
+lock to the newest versions released at least 7 days ago (`minimum_release_age`). Merge it with
+`gh merge-ready`, then `git pull` and `make mise`.
+
+The workflow needs **Allow GitHub Actions to create and approve pull requests** in the repository's
+Actions settings.
+
 ## macOS security
 
 `make mac` applies basic security settings in case the Mac is lost or left unattended:

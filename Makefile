@@ -27,8 +27,10 @@ git/ignore:
 mac:
 	@$(DIR)mac/setup
 
+# Not `mise up`: it would move mise.lock on every run and collide with the
+# monthly pull request. Run `mise up` by hand to upgrade ahead of it.
 mise:
-	mise up -y
+	mise install -y
 	mise prune -y
 	mise reshim
 
