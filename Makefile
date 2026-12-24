@@ -1,12 +1,11 @@
-.PHONY: link gh git/ignore mac mise skills/update vscode vscode/dump vscode/extensions brew brew/dump
+.PHONY: link gh git/ignore mac vscode vscode/dump vscode/extensions brew brew/dump
 
 DIR=$(dir $(realpath $(firstword $(MAKEFILE_LIST))))
 
 AGENT_SKILLS=$(DIR)dot_agents/skills
 
-# ~/.agents/skills is linked as a whole directory, so that the skills CLI writes
-# into this repository. Claude Code reads no shared location and needs one link
-# per skill instead.
+# ~/.agents/skills is linked as a whole directory, which Codex reads. Claude Code
+# reads no shared location and needs one link per skill instead.
 link:
 	chezmoi apply --mode symlink
 	@mkdir -p $(HOME)/.agents $(HOME)/.claude/skills
@@ -26,16 +25,6 @@ git/ignore:
 
 mac:
 	@$(DIR)mac/setup
-
-# Not `mise up`: it would change mise.lock on every run, and that can conflict
-# with the monthly commit. Run `mise up` by hand to upgrade ahead of it.
-mise:
-	mise install -y
-	mise prune -y
-	mise reshim
-
-skills/update:
-	npx --yes skills update --global --yes
 
 .PHONY: codex codex/dump codex/plugins
 codex: codex/plugins

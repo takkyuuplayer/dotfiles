@@ -22,8 +22,7 @@ directory an agent scans for user-level skills:
 $ make link
 ```
 
-- `~/.agents/skills` : the directory itself, since Codex reads that path and the
-  [`skills`](https://github.com/vercel-labs/skills) CLI writes into it
+- `~/.agents/skills` : the directory itself, since Codex reads that path
 - `~/.claude/skills/<skill>` : one link per skill, the only user-level location Claude Code reads
 
 ### Plugins
@@ -41,17 +40,14 @@ alone. A failed remote listing or empty selection leaves the saved file unchange
 
 ### Third-party skills
 
-Skills maintained outside this repository live under `dot_agents/skills/` like the handwritten ones,
-because `~/.agents/skills` is this repository. Install one with the `skills` CLI, which takes any Git
-repository, URL or local path as a source, then commit what it wrote:
+Skills are managed directly in this repository, with no installer and no automatic updates. Review the
+content of a third-party skill before copying it into `dot_agents/skills/`, keep its license next to it,
+and record its source here:
 
-```bash
-$ npx --yes skills add mattpocock/skills --skill grilling --global --yes
-$ make skills/update # update every skill recorded in dot_skill-lock.json
-```
+- `grilling` : [mattpocock/skills](https://github.com/mattpocock/skills/tree/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/productivity/grilling)
+  at `5863806dd4e15c63174bee4e7515a4256792ecfa`, MIT
 
 Run `make link` afterwards so that a newly added skill also reaches `~/.claude/skills`.
-[skills.sh](https://www.skills.sh/) indexes what is out there.
 
 ### Repository-specific agent overrides
 
@@ -92,27 +88,12 @@ $ make gh
 
 ## mise
 
-`dot_config/mise/mise.lock` fixes each tool in `dot_config/mise/config.toml` to one version, download
-URL and checksum, for `macos-arm64` only. chezmoi links it to `~/.config/mise/mise.lock`, so mise
-writes its changes into this repository:
+`dot_config/mise/config.toml` holds the settings shared by every project, such as `minimum_release_age`.
+Language runtimes are managed in each project, not here:
 
 ```bash
-$ make mise             # install what the lock says
-$ mise use -g go@latest # add a tool, then commit dot_config/mise
-$ mise up               # upgrade ahead of the monthly update, then commit mise.lock
+$ mise use node@lts # in the project that needs it
 ```
-
-On the first day of each month the `Update mise lock` workflow moves the lock to the newest version
-released at least 7 days ago (`minimum_release_age`). It commits to `main` after checking that only
-versions, checksums and allowed URLs changed, and that no version went down. Then run `git pull` and
-`make mise`.
-
-The workflow updates only the tools named in it, today `node`. Other tools stay on their locked
-version until you run `mise up` on the Mac and commit `dot_config/mise`. To add a tool to the monthly
-update, add its name and its download site at the top of the workflow. This does not work for npm
-tools, because their extra lock files are refused.
-
-The push fails if a branch rule stops GitHub Actions from pushing to `main`.
 
 ## Neovim
 
@@ -123,10 +104,12 @@ Language servers are not installed automatically. Install one when it is needed:
 
 ```bash
 $ mise use -g go:golang.org/x/tools/gopls
-$ mise use -g npm:typescript # 7 or later, which includes the language server for TypeScript and JavaScript
 $ mise use -g rust-analyzer
 $ mise use gem:ruby-lsp # in each Ruby repository
+$ mise use node@lts npm:typescript # in each TypeScript or JavaScript repository
 ```
+
+TypeScript must be 7 or later, which includes the language server. It runs on the Node.js of the project.
 
 Start `nvim` in the directory of the project, like opening a folder in VS Code. Every language server uses
 that directory for the whole session, in the version that its mise config selects. This has some limits:
