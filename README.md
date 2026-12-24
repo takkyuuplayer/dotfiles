@@ -90,6 +90,30 @@ $ make gh
 
 - `gh merge-ready` : squash-merges Dependabot PRs whose checks have passed or that have no checks. See `gh merge-ready --help`.
 
+## mise
+
+`dot_config/mise/mise.lock` fixes each tool in `dot_config/mise/config.toml` to one version, download
+URL and checksum, for `macos-arm64` only. chezmoi links it to `~/.config/mise/mise.lock`, so mise
+writes its changes into this repository:
+
+```bash
+$ make mise             # install what the lock says
+$ mise use -g go@latest # add a tool, then commit dot_config/mise
+$ mise up               # upgrade ahead of the monthly update, then commit mise.lock
+```
+
+On the first day of each month the `Update mise lock` workflow moves the lock to the newest version
+released at least 7 days ago (`minimum_release_age`). It commits to `main` after checking that only
+versions, checksums and allowed URLs changed, and that no version went down. Then run `git pull` and
+`make mise`.
+
+The workflow updates only the tools named in it, today `node`. Other tools stay on their locked
+version until you run `mise up` on the Mac and commit `dot_config/mise`. To add a tool to the monthly
+update, add its name and its download site at the top of the workflow. This does not work for npm
+tools, because their extra lock files are refused.
+
+The push fails if a branch rule stops GitHub Actions from pushing to `main`.
+
 ## Neovim
 
 `dot_config/nvim/init.lua` uses no plugins, so starting `nvim` never runs code fetched from the network.
