@@ -75,7 +75,7 @@ $ make git/ignore
 $ make gh
 ```
 
-- `gh merge-ready` : squash-merges Dependabot PRs whose checks have passed or that have no checks. See `gh merge-ready --help`.
+- `gh merge-ready` : squash-merges PRs opened by Dependabot or GitHub Actions whose checks have passed or that have no checks. See `gh merge-ready --help`.
 
 ## macOS security
 
