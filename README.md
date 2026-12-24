@@ -40,9 +40,8 @@ alone. A failed remote listing or empty selection leaves the saved file unchange
 
 ### Third-party skills
 
-Skills are managed directly in this repository, with no installer and no automatic updates. Review the
-content of a third-party skill before copying it into `dot_agents/skills/`, keep its license next to it,
-and record its source here:
+Skills are managed directly in this repository. Review the content of a third-party skill before copying
+it into `dot_agents/skills/`, keep its license next to it, and record its source here:
 
 - `grilling` : [mattpocock/skills](https://github.com/mattpocock/skills/tree/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/productivity/grilling)
   at `5863806dd4e15c63174bee4e7515a4256792ecfa`, MIT
