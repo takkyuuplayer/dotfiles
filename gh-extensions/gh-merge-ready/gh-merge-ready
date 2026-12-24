@@ -8,15 +8,16 @@ Usage: gh merge-ready [options]
 Squash-merge every open, non-draft PR whose checks have all passed. PRs with
 failing or pending checks are skipped. PRs with no checks are merged once their
 head commit is older than 10 minutes. Bot PRs from a fork are always skipped.
-Only PRs opened by Dependabot or GitHub Actions in the authenticated user's
-repositories are considered unless told otherwise.
+By default, only PRs in the authenticated user's repositories are considered,
+and only those opened by Dependabot, or by GitHub Actions from the branch
+update-mise-lock.
 
 Options:
   -o, --owner <owner>      Repository owner to search (default: authenticated user)
   -R, --repo <owner/repo>  Limit to this repository; repeatable, not with --owner
   -a, --author <login>     Filter by author, "app/<name>" for a GitHub App;
-                           repeatable (default: app/dependabot and
-                           app/github-actions; '' for any author)
+                           repeatable, replaces the default authors and
+                           branch; '' for any author
   -n, --dry-run            List the PRs that would be merged, without merging
   -h, --help               Show this help
 EOS
@@ -29,7 +30,7 @@ die() {
 
 owner=""
 repos=()
-authors=()
+filters=()
 dry_run=false
 
 while [ $# -gt 0 ]; do
@@ -47,7 +48,7 @@ while [ $# -gt 0 ]; do
     -a | --author)
       # An empty value is legal here: it drops the author filter entirely.
       [ $# -ge 2 ] || die "missing value for $1"
-      authors+=("$2")
+      filters+=("${2:+author:$2}")
       shift 2
       ;;
     -n | --dry-run)
@@ -65,11 +66,16 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-[ ${#authors[@]} -gt 0 ] || authors=(app/dependabot app/github-actions)
+# Not every branch of github-actions: any workflow can open a PR as that author,
+# and GitHub starts no checks for it, so it would be merged untested.
+[ ${#filters[@]} -gt 0 ] || filters=(
+  "author:app/dependabot"
+  "author:app/github-actions head:update-mise-lock"
+)
 
-for author in "${authors[@]}"; do
-  if [ -z "$author" ]; then
-    authors=("")
+for filter in "${filters[@]}"; do
+  if [ -z "$filter" ]; then
+    filters=("")
     break
   fi
 done
@@ -126,8 +132,8 @@ find_prs() {
 }
 
 prs=""
-for author in "${authors[@]}"; do
-  prs+=$(find_prs "$search${author:+ author:$author}")$'\n'
+for filter in "${filters[@]}"; do
+  prs+=$(find_prs "$search${filter:+ $filter}")$'\n'
 done
 
 status=0
