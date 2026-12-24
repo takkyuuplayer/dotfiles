@@ -92,8 +92,8 @@ fi
 # A PR with no checks must wait a while, because CI may not have registered its
 # checks yet right after a push.
 # gh pr checks is not used: it exits 1 for both failing and no checks.
-# One search per author, not one search with repeated author: qualifiers: it is
-# not confirmed that GitHub joins them with OR.
+# One search per author, so that the result does not depend on how GitHub
+# joins repeated author: qualifiers.
 find_prs() {
   gh api graphql --paginate -F search="$1" -f query='
   query($search: String!, $endCursor: String) {
