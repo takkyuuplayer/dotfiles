@@ -80,7 +80,7 @@ $ make gh
 ## Neovim
 
 `dot_config/nvim/init.lua` uses no plugins, so starting `nvim` never runs code fetched from the network.
-It is set up for reading code only: jumping with the built-in LSP client, and opening GitHub pages with `gh`. It needs Neovim 0.12 or later.
+It is set up for reading code only: jumping with the built-in LSP client, and opening GitHub pages with `gh`. It needs Neovim 0.13 or later.
 
 Language servers are not installed automatically. Install one when it is needed:
 
@@ -91,13 +91,18 @@ $ mise use -g rust-analyzer
 $ mise use gem:ruby-lsp # in each Ruby repository
 ```
 
-Start `nvim` inside a repository to use the versions in its mise config.
+Start `nvim` in the directory of the project, like opening a folder in VS Code. Every language server uses
+that directory for the whole session, in the version that its mise config selects. This has some limits:
 
-ruby-lsp and rust-analyzer run code of the repository they open, so `nvim` asks before starting them
-in a new one. For a submodule or a nested repository, the question is about the outermost one. Trusted
-directories are listed in `~/.local/state/nvim/lsp_trusted_dirs`, one per line. Each covers everything
-under it, so a parent directory can be added by hand. Trusting a repository also means trusting the
-directories above it, because Bundler can use a `Gemfile` there, and Cargo and rustup read
+- Open another repository in another `nvim`. Jumps may not work in files of a second repository.
+- For Rust, start at the workspace root, because rust-analyzer may not find the project from a subdirectory.
+- Outside a git repository, no language server starts.
+
+ruby-lsp and rust-analyzer run code of the repository, so `nvim` asks once before starting them in a new
+one. The question is about the outermost repository around the start directory. Trusted directories are
+listed in `~/.local/state/nvim/lsp_trusted_dirs`, one per line. Each covers everything under it, so a parent
+directory can be added by hand; this applies from the next start. Trusting a repository also means trusting
+the directories above it, because Bundler can use a `Gemfile` there, and Cargo and rustup read
 `.cargo/config.toml` and `rust-toolchain.toml` there, so keep repositories under a directory that only
 you write to.
 

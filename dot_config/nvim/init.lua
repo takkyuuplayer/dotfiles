@@ -91,6 +91,8 @@ vim.api.nvim_create_user_command('Find', function(command)
   if not path then
     return vim.notify('No file matches ' .. command.args, vim.log.levels.WARN)
   end
+  -- The file would replace the tree in the narrow explorer window
+  if vim.bo.filetype == 'netrw' then vim.cmd.wincmd('p') end
   vim.cmd.edit(vim.fn.fnameescape(path))
 end, {
   nargs = 1,
@@ -164,7 +166,8 @@ map('n', '<leader>h', ':browse oldfiles<cr>')
 map('n', '<leader>ef', function()
   -- With a directory, :Lexplore never closes the explorer
   local is_open = vim.fn.bufwinnr(vim.t.netrw_lexbufnr or -1) > 0
-  vim.cmd(is_open and 'Lexplore' or 'Lexplore %:p:h')
+  -- netrw expands its argument again, so a directory such as routes/$id must stay escaped
+  vim.cmd.Lexplore(not is_open and vim.fn.fnameescape(vim.fn.expand('%:p:h')) or nil)
 end)
 map('n', '<leader>eo', ':Lexplore<cr>', { silent = true })
 
@@ -207,6 +210,12 @@ end)
 map('n', '<leader>K', vim.lsp.buf.hover)
 map('n', '<leader>gr', vim.lsp.buf.references)
 map('n', '<leader>gd', vim.lsp.buf.definition)
+-- Global, because the Ruby ftplugin maps <C-]> to :tag, by name only, in each buffer where no mapping exists.
+-- Not the built-in key alone, because it blocks and waits at most one second for the server
+map('n', '<C-]>', function()
+  local has_server = #vim.lsp.get_clients({ bufnr = 0, method = 'textDocument/definition' }) > 0
+  return has_server and '<Cmd>lua vim.lsp.buf.definition()<CR>' or '<C-]>'
+end, { expr = true })
 map('n', '<leader>gD', vim.lsp.buf.declaration)
 map('n', '<leader>gi', vim.lsp.buf.implementation)
 map('n', '<leader>gt', vim.lsp.buf.type_definition)
@@ -227,12 +236,6 @@ vim.api.nvim_create_autocmd('LspAttach', {
       map('n', 'K', vim.lsp.buf.hover, { buffer = bufnr, silent = true })
     end
 
-    -- The Ruby ftplugin maps <C-]> to :tag, which asks the server for the name only, not the position.
-    -- Not a global mapping, because <C-]> follows tags in help files
-    if client:supports_method('textDocument/definition') then
-      map('n', '<C-]>', vim.lsp.buf.definition, { buffer = bufnr, silent = true })
-    end
-
     if client:supports_method('textDocument/documentHighlight') then
       vim.api.nvim_clear_autocmds({ group = highlight_group, buffer = bufnr })
       vim.api.nvim_create_autocmd({ 'CursorHold', 'CursorHoldI' }, {
@@ -249,206 +252,72 @@ vim.api.nvim_create_autocmd('LspAttach', {
   end,
 })
 
--- ruby-lsp and rust-analyzer run code of the repository (Gemfile, build.rs, proc macros),
--- so they start only in directories listed in this file, one per line
+-- One root for the whole session, like a folder opened in VS Code. Not detected per file, because
+-- dependencies and nested projects also contain a .git or a manifest and would each start a server
+local root = vim.fn.getcwd()
+local repo -- the outermost one, because tools also read settings from parent directories
+for dir in vim.fs.parents(root .. '/.git') do -- parents() leaves out its argument, and root must be checked too
+  if vim.uv.fs_stat(dir .. '/.git') then repo = dir end
+end
+
+-- Repositories whose code may run, one directory per line. Each covers everything under it
 local trust_file = vim.fn.stdpath('state') .. '/lsp_trusted_dirs'
-local refused = {}
-local asking = false
+local trusted -- nil until it is known
 
 local function read_trust_file()
   return vim.uv.fs_stat(trust_file) and vim.fn.readfile(trust_file) or {}
 end
 
-local function ask_trust(dir, server)
-  dir = vim.uv.fs_realpath(dir)
-  if not dir then return false end
+local function is_trusted()
+  if trusted ~= nil then return trusted end
 
   for _, line in ipairs(read_trust_file()) do
-    -- A blank or relative line would mean the current directory, whatever repository that is
-    local trusted = line:find('^[/~]') and vim.uv.fs_realpath(vim.fs.normalize(line, { expand_env = false }))
+    -- A relative line such as "." would mean the current directory, whatever repository that is
+    local dir = line:find('^[/~]') and vim.uv.fs_realpath(vim.fs.normalize(line, { expand_env = false }))
     -- Not vim.fs.relpath(), which expands $NAME, so another directory could pass for a trusted one
-    if trusted and vim.startswith(dir .. '/', trusted == '/' and '/' or trusted .. '/') then return true end
+    if dir and vim.startswith(repo .. '/', dir == '/' and '/' or dir .. '/') then
+      trusted = true
+      return true
+    end
   end
-  -- input() runs scheduled callbacks, and vim.lsp.enable() in one of them comes back here
-  if refused[dir] or asking then return false end
   -- With --headless, input() would wait forever
   if #vim.api.nvim_list_uis() == 0 then return false end
 
+  -- Set before input(), which runs scheduled callbacks: vim.lsp.enable() in one of them comes back here
+  trusted = false
   -- Not confirm(): a single key typed before the question appears would answer it
-  local question = ('%s runs code from this repository:\n%s\nType "yes" to trust it: '):format(server, dir)
-  asking = true
-  local ok, answer = pcall(vim.fn.input, question) -- <C-c> throws
-  asking = false
-  if not ok or answer ~= 'yes' then
-    refused[dir] = true
-    return false
+  local question = 'Ruby and Rust language servers run code from this repository:\n%s\nType "yes" to trust it: '
+  local ok, answer = pcall(vim.fn.input, question:format(repo)) -- <C-c> throws
+  if ok and answer == 'yes' then
+    trusted = true
+    vim.fn.mkdir(vim.fs.dirname(trust_file), 'p')
+    -- Not an append: a hand-edited last line may have no newline, and the two paths would be joined
+    vim.fn.writefile(vim.list_extend(read_trust_file(), { repo }), trust_file)
   end
-  vim.fn.mkdir(vim.fs.dirname(trust_file), 'p')
-  -- Not an append: a hand-edited last line may have no newline, and the two paths would be joined
-  vim.fn.writefile(vim.list_extend(read_trust_file(), { dir }), trust_file)
-  return true
+  return trusted
 end
 
--- Sources installed by package managers. Most contain a manifest or a .git, like a project
-local dependency_paths = {
-  '/pkg/mod/.+@v%d', '^/usr/local/go/', '/go1%.%d[%d.]*/src/',
-  '/%.cargo/registry/', '/%.cargo/git/checkouts/', '/%.rustup/toolchains/',
-  '/gems/%d+%.%d+%.%d+/', '/ruby/%d+%.%d+%.%d+/', '/bundler/gems/',
-  '/node_modules/@typescript/', '/mise/installs/', '^/opt/homebrew/',
-}
-
-local function is_dependency(path)
-  return vim.iter(dependency_paths):any(function(pattern) return path:find(pattern) end)
-end
-
-local function is_vendored(path)
-  return path:find('/vendor/') or path:find('/node_modules/') or is_dependency(path)
-end
-
--- Directories that contain `name`, from the nearest to the outermost.
--- Not vim.fs.find(), which expands $NAME in directory names
-local function find_parents(path, name, stop)
-  local found = {}
-  for dir in vim.fs.parents(path) do
-    if dir == stop then break end
-    if vim.uv.fs_stat(dir .. '/' .. name) then found[#found + 1] = dir end
+local function enable_server(name, config, needs_trust)
+  if not repo or vim.fn.executable(config.cmd[1]) == 0 then return end
+  -- Only a safeguard for Neovim 0.12, which starts servers in its own current directory. 0.13 uses root_dir
+  config.cmd_cwd = root
+  config.root_dir = not needs_trust and root or function(_, on_dir)
+    if is_trusted() then on_dir(root) end
   end
-  return found
-end
-
--- options.find_root(repo, projects) receives the nearest directory with .git, or nil, and the directories
--- with options.manifest, nearest first, up to the outermost repository. It returns a place: { root = directory },
--- or { waiting = {} } while the root is not known yet, or nil to start no server. Later it must call the
--- functions in `waiting`: with the root, after setting `root` and clearing `waiting`, or with nil if it failed
-local function enable_server(name, options)
-  local cmd = options.cmd or { name }
-  if vim.fn.executable(cmd[1]) == 0 then return end
-
-  -- Places by buffer. get_clients() is not used because it leaves out starting servers
-  local served, last = {}, nil
-
-  options.config.cmd = function(dispatchers, client_config)
-    -- Neovim 0.12 starts servers in its own current directory. Bundler and rustup read
-    -- settings from there, so an untrusted repository could run code through a trusted one
-    return vim.lsp.rpc.start(cmd, dispatchers, {
-      cwd = client_config.root_dir,
-      env = client_config.cmd_env,
-      detached = client_config.detached,
-    })
-  end
-
-  options.config.root_dir = function(bufnr, on_dir)
-    local path = vim.api.nvim_buf_get_name(bufnr)
-    -- Names such as zipfile://... would be searched for from the current directory
-    if not vim.startswith(path, '/') then return end
-
-    local function serve(place)
-      served[bufnr] = place
-      if not place.waiting then
-        last = place
-        return on_dir(place.root)
-      end
-      table.insert(place.waiting, function(root)
-        if not root then
-          served[bufnr] = nil
-        -- Neovim 0.12 starts the server before it checks that the buffer still exists
-        elseif vim.api.nvim_buf_is_loaded(bufnr) then
-          last = place
-          on_dir(root)
-        end
-      end)
-    end
-
-    local repos = find_parents(path, '.git')
-    local outermost_repo = repos[#repos]
-    local projects = find_parents(path, options.manifest, outermost_repo and vim.fs.dirname(outermost_repo))
-
-    local origin = served[bufnr] or served[vim.fn.bufnr('#')] or last
-
-    -- Dependencies kept in the project can have their own manifest, which would start a server for each.
-    -- One that is opened first has no server to use yet, so it is treated as a project
-    if origin and origin.root and vim.startswith(path, origin.root .. '/')
-      and is_vendored(path:sub(#origin.root + 1)) then
-      return serve(origin)
-    end
-
-    -- Inside a repository only its root is checked: a project can have directories with such names
-    local in_dependency = is_dependency(outermost_repo and outermost_repo .. '/' or path)
-    if in_dependency or not (repos[1] or projects[1]) then
-      if origin then return serve(origin) end
-      -- Not started for a dependency alone: it would index a package cache, or ask to trust one
-      if in_dependency then return end
-    end
-
-    -- Cargo, rustup and Bundler also read settings from parent directories, so trusting only
-    -- the nearest repository would let the untrusted one around it run code
-    local trust_dir = outermost_repo or projects[#projects]
-    if options.needs_trust and not (trust_dir and ask_trust(trust_dir, name)) then return end
-
-    -- By default the repository, because gopls and TypeScript find nested projects by themselves
-    local place = { root = repos[1] or projects[1] }
-    if options.find_root then place = options.find_root(repos[1], projects) end
-    if place then serve(place) end
-  end
-
-  vim.lsp.config(name, options.config)
+  vim.lsp.config(name, config)
   vim.lsp.enable(name)
 end
 
 enable_server('gopls', {
-  manifest = 'go.mod',
-  config = {
-    filetypes = { 'go', 'gomod', 'gowork' },
-    -- With cgo, the go command runs the C compiler on code of the repository
-    cmd_env = { CGO_ENABLED = '0' },
-  },
+  cmd = { 'gopls' },
+  filetypes = { 'go', 'gomod', 'gowork' },
+  -- With cgo, the go command runs the C compiler on code of the repository
+  cmd_env = { CGO_ENABLED = '0' },
 })
 
-enable_server('ruby-lsp', {
-  manifest = 'Gemfile',
-  needs_trust = true,
-  find_root = function(repo, projects) return { root = projects[1] or repo } end,
-  config = { filetypes = { 'ruby', 'eruby' } },
-})
-
-local workspaces = {}
-
-enable_server('rust-analyzer', {
-  manifest = 'Cargo.toml',
-  needs_trust = true,
-  -- Neither the nearest nor the outermost Cargo.toml is always right: the nearest would start a server
-  -- per member crate, and the outermost may not include the crate (cargo-fuzz)
-  find_root = function(repo, projects)
-    local project = projects[1]
-    if not project then return { root = repo } end
-    if workspaces[project] then return workspaces[project] end
-
-    local place = { waiting = {} }
-
-    local function finish(result)
-      if result.code == 0 then
-        local manifest = vim.trim(result.stdout)
-        -- Cargo prints a path without symlinks, but the root must match the names of the buffers
-        place.root = vim.iter(projects):find(function(dir)
-          return vim.uv.fs_realpath(dir .. '/Cargo.toml') == manifest
-        end) or project
-      else
-        workspaces[project] = nil -- the next file tries again
-        vim.notify(result.stderr, vim.log.levels.WARN)
-      end
-      local waiting = place.waiting
-      place.waiting = nil
-      for _, callback in ipairs(waiting) do callback(place.root) end
-    end
-
-    -- Not process:wait(): rustup may download a toolchain first, which can take minutes
-    if start({ 'cargo', 'locate-project', '--workspace', '--message-format', 'plain' }, project, finish) then
-      workspaces[project] = place
-      return place
-    end
-  end,
-  config = { filetypes = { 'rust' } },
-})
+-- These run code of the repository (Gemfile, build.rs, proc macros)
+enable_server('ruby-lsp', { cmd = { 'ruby-lsp' }, filetypes = { 'ruby', 'eruby' } }, true)
+enable_server('rust-analyzer', { cmd = { 'rust-analyzer' }, filetypes = { 'rust' } }, true)
 
 local typescript_filetypes = { 'javascript', 'javascriptreact', 'typescript', 'typescriptreact' }
 
@@ -458,14 +327,11 @@ local function detect_typescript()
     if (tonumber(result.stdout:match('^Version (%d+)')) or 0) < 7 then return end
     enable_server('typescript', {
       cmd = { 'tsc', '--lsp', '--stdio' },
-      manifest = 'package.json',
-      config = {
-        filetypes = typescript_filetypes,
-        -- Content mappers are programs in node_modules that tsconfig.json can name
-        init_options = { runExternalCode = false },
-        -- Otherwise it runs `npm install` for the dependencies in package.json
-        settings = { ['js/ts'] = { tsserver = { automaticTypeAcquisition = { enabled = false } } } },
-      },
+      filetypes = typescript_filetypes,
+      -- Content mappers are programs in node_modules that tsconfig.json can name
+      init_options = { runExternalCode = false },
+      -- Otherwise it runs `npm install` for the dependencies in package.json
+      settings = { ['js/ts'] = { tsserver = { automaticTypeAcquisition = { enabled = false } } } },
     })
   end)
 end
@@ -474,7 +340,7 @@ vim.api.nvim_create_autocmd('FileType', {
   pattern = typescript_filetypes,
   once = true,
   callback = function()
-    if vim.fn.executable('tsc') == 0 then return end
+    if not repo or vim.fn.executable('tsc') == 0 then return end
     if vim.v.vim_did_enter == 1 then return detect_typescript() end
     -- Before VimEnter, vim.lsp.enable() does not attach to buffers that are already open
     vim.api.nvim_create_autocmd('VimEnter', { once = true, callback = detect_typescript })
