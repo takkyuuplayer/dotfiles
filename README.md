@@ -75,7 +75,7 @@ $ make git/ignore
 $ make gh
 ```
 
-- `gh merge-ready` : squash-merges Dependabot PRs and the monthly mise lock PR (see below) when their checks have passed or they have no checks. See `gh merge-ready --help`.
+- `gh merge-ready` : squash-merges PRs opened by Dependabot or GitHub Actions whose checks have passed or that have no checks. See `gh merge-ready --help`.
 
 ## mise
 
