@@ -146,6 +146,26 @@ you write to.
 `,p` finds files (`:Find name`, completed with Tab) and `,gg` searches them (`:Grep pattern`, one regular
 expression that needs no quotes).
 
+## VS Code
+
+Link the settings, keybindings and snippets, then install the extensions with:
+
+```bash
+$ make vscode
+```
+
+It needs the `code` command and VS Code 1.125 or later. It asks before replacing an existing file, and
+installs nothing unless `settings.json` is linked.
+
+`extensions.allowed` in `vscode/settings.json` is the only list of extensions. VS Code blocks every extension
+that is not in it, so also list the dependencies of an extension and the members of an extension pack.
+
+- To add an extension, add its lowercase ID with the value `true`, then run `make vscode/extensions`.
+  Installed extensions are skipped, not updated.
+- To remove an extension, delete its ID, then run `code --uninstall-extension <id>`.
+
+Do not write comments in `settings.json`, because `make vscode/extensions` cannot read them and stops.
+
 ## macOS security
 
 `make mac` applies basic security settings in case the Mac is lost or left unattended:

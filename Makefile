@@ -1,4 +1,4 @@
-.PHONY: link gh git/ignore mac mise skills/update vscode vscode/dump vscode/extensions brew brew/dump
+.PHONY: link gh git/ignore mac mise skills/update vscode vscode/extensions brew brew/dump
 
 DIR=$(dir $(realpath $(firstword $(MAKEFILE_LIST))))
 
@@ -49,16 +49,23 @@ codex/plugins:
 VSCODE_CONFIG_DIR=${HOME}/Library/Application\ Support/Code/User
 VSCODE_CONFIG_FILES=settings.json keybindings.json snippets
 
-vscode: vscode/extensions
-	$(foreach config,$(VSCODE_CONFIG_FILES),ln -nis $(DIR)vscode/$(config) $(VSCODE_CONFIG_DIR)/$(config);)
+vscode:
+	@mkdir -p $(VSCODE_CONFIG_DIR)
+	@$(foreach config,$(VSCODE_CONFIG_FILES),[ $(VSCODE_CONFIG_DIR)/$(config) -ef $(DIR)vscode/$(config) ] || \
+		ln -nis $(DIR)vscode/$(config) $(VSCODE_CONFIG_DIR)/$(config);) true
+	@$(MAKE) -f $(DIR)Makefile vscode/extensions
 
-vscode/dump:
-	code --list-extensions > $(DIR)vscode/extensions.txt
-
+# Without the linked settings.json, VS Code itself would not block extensions
+# outside the allowlist, such as dependencies of the listed ones.
 vscode/extensions:
-	@while read -r line; do \
-		code --install-extension $$line; \
-	done < $(DIR)vscode/extensions.txt
+	@[ $(VSCODE_CONFIG_DIR)/settings.json -ef $(DIR)vscode/settings.json ] || \
+		{ echo "settings.json is not linked. Run 'make vscode' and accept replacing it." >&2; exit 1; }
+	@allowed=$$(jq -Rrs -f $(DIR)vscode/allowed-extensions.jq $(DIR)vscode/settings.json) || exit 1; \
+	installed=$$(code --list-extensions) || exit 1; \
+	for ext in $$allowed; do \
+		echo "$$installed" | grep -Fixq -e "$$ext" && continue; \
+		code --install-extension "$$ext" || exit 1; \
+	done
 
 brew:
 	which brew || bash -c "$$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/master/install.sh)"
