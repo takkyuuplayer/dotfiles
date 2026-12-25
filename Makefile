@@ -50,8 +50,6 @@ vscode/extensions:
 	done < $(DIR)vscode/extensions.txt
 
 brew:
-	which brew || bash -c "$$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/master/install.sh)"
-	brew update
 	brew bundle install
 
 brew/dump:
