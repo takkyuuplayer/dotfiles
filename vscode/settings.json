@@ -36,6 +36,8 @@
   "editor.rulers": [120],
   "explorer.confirmDelete": false,
   "explorer.confirmDragAndDrop": false,
+  "extensions.autoUpdate": "on",
+  "extensions.autoUpdateDelay": 168,
   "files.autoSave": "afterDelay",
   "files.exclude": {
     "**/node_modules": true,
