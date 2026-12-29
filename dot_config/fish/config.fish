@@ -30,7 +30,7 @@ if status is-interactive
     abbr --add gfa git fetch --all --tags --prune --jobs=10
     abbr --add glog git log --oneline --decorate --graph
     abbr --add gst git status
-    abbr --add gwip 'git add -A; git commit --message "--wip-- [skip ci]"'
+    abbr --add gwip 'git add -A; git commit --no-gpg-sign --message "--wip-- [skip ci]"'
     abbr --add ggl --function _abbr_git_pull_current_branch
     abbr --add ggpush --function _abbr_git_push_current_branch
     abbr --add tfa terraform apply
@@ -42,14 +42,14 @@ if status is-interactive
     abbr --add docker-balus 'docker system prune -fa && docker volume ls -q | xargs docker volume rm'
     abbr --add vimtutor vimtutor ja
 
-    if command -q fzf
-        command fzf --fish | source
+    if type -q fzf
+        fzf --fish | source
         bind --mode insert ctrl-\] ghq-fzf
         bind ctrl-\] ghq-fzf
     end
 
-    if command -q git-wt
-        command git-wt --init fish | source
+    if type -q git-wt
+        git wt --init fish | source
     end
 end
 

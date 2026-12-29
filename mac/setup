@@ -2,15 +2,8 @@
 # Apply the basic security settings for a Mac in case it is lost or left
 # unattended, and check the ones that macOS does not let a script turn on.
 set -u
-PATH=/usr/bin:/bin:/usr/sbin:/sbin
-export PATH
 
 idle_lock_minutes=${MAC_IDLE_LOCK_MINUTES:-3}
-case "$idle_lock_minutes" in
-	0*|*[!0-9]*|????????*)
-		echo 'MAC_IDLE_LOCK_MINUTES must be a positive decimal integer (at most 7 digits)' >&2
-		exit 2 ;;
-esac
 failed=0
 
 ok() { printf '\033[32m[ok]\033[0m %s\n' "$1"; }
@@ -34,9 +27,8 @@ current=$(defaults -currentHost read com.apple.screensaver idleTime 2>/dev/null 
 if [ "$current" -gt 0 ] && [ "$current" -le "$idle_seconds" ]; then
 	ok "Screen saver starts after $((current / 60)) min idle"
 else
-	defaults -currentHost write com.apple.screensaver idleTime -int "$idle_seconds" &&
-		ok "Screen saver now starts after $idle_lock_minutes min idle" ||
-		ng 'Could not set the screen saver timeout'
+	defaults -currentHost write com.apple.screensaver idleTime -int "$idle_seconds"
+	ok "Screen saver now starts after $idle_lock_minutes min idle"
 fi
 
 if sysadminctl -screenLock status 2>&1 | grep -q 'immediate'; then

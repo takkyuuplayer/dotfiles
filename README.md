@@ -91,7 +91,7 @@ $ make git/ignore
 $ make gh
 ```
 
-- `gh merge-ready` : squash-merges Dependabot PRs whose checks have passed. Use `--allow-no-checks` to include PRs without checks after 10 minutes. See `gh merge-ready --help`.
+- `gh merge-ready` : squash-merges Dependabot PRs whose checks have passed or that have no checks. See `gh merge-ready --help`.
 
 ## mise
 

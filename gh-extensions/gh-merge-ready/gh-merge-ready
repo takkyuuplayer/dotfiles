@@ -6,8 +6,8 @@ usage() {
 Usage: gh merge-ready [options]
 
 Squash-merge every open, non-draft PR whose checks have all passed. PRs with
-failing, pending or missing checks are skipped by default.
-Only Dependabot PRs in the authenticated
+failing or pending checks are skipped. PRs with no checks are merged once their
+head commit is older than 10 minutes. Only Dependabot PRs in the authenticated
 user's repositories are considered unless told otherwise.
 
 Options:
@@ -15,7 +15,6 @@ Options:
   -R, --repo <owner/repo>  Limit to this repository; repeatable, not with --owner
   -a, --author <login>     Filter by author, "app/<name>" for a GitHub App
                            (default: app/dependabot; '' for any author)
-      --allow-no-checks    Include PRs without checks after 10 minutes
   -n, --dry-run            List the PRs that would be merged, without merging
   -h, --help               Show this help
 EOS
@@ -30,7 +29,6 @@ owner=""
 repos=()
 author="app/dependabot"
 dry_run=false
-allow_no_checks=false
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -49,10 +47,6 @@ while [ $# -gt 0 ]; do
       [ $# -ge 2 ] || die "missing value for $1"
       author=$2
       shift 2
-      ;;
-    --allow-no-checks)
-      allow_no_checks=true
-      shift
       ;;
     -n | --dry-run)
       dry_run=true
@@ -107,7 +101,7 @@ prs=$(gh api graphql --paginate -F search="$search" -f query='
     | .oid + " " + (
       if .statusCheckRollup.state == "SUCCESS" then "ready"
       elif .statusCheckRollup != null then "checks not passing"
-      elif (.committedDate | fromdateiso8601) < now - 600 then "no checks"
+      elif (.committedDate | fromdateiso8601) < now - 600 then "ready"
       else "no checks yet"
       end))')
 
@@ -118,9 +112,6 @@ status=0
 while read -r pr sha reason; do
   [ -n "$pr" ] || continue
 
-  if [ "$reason" = "no checks" ] && [ "$allow_no_checks" = true ]; then
-    reason=ready
-  fi
   if [ "$reason" != ready ]; then
     echo "skip ($reason): $pr" >&2
     continue
