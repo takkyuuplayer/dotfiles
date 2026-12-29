@@ -1,7 +1,20 @@
 {
   "permissions": {
     "defaultMode": "auto",
-    "disableBypassPermissionsMode": "disable"
+    "disableBypassPermissionsMode": "disable",
+    "deny": [
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)",
+      "Read(~/.gnupg/**)",
+      "Read(~/.config/gh/hosts.yml)",
+      "Read(~/.docker/config.json)",
+      "Read(~/.kube/config)",
+      "Read(~/.netrc)",
+      "Read(**/.env)",
+      "Read(**/.env.local)",
+      "Read(**/.env.*.local)",
+      "Read(**/mise.local.toml)"
+    ]
   },
   "enabledPlugins": {
     "commit-commands@claude-plugins-official": true,
@@ -16,6 +29,22 @@
     "allowUnsandboxedCommands": false,
     "network": {
       "allowLocalBinding": true
+    },
+    "failIfUnavailable": true,
+    "filesystem": {
+      "denyRead": [
+        "~/.ssh",
+        "~/.aws",
+        "~/.gnupg",
+        "~/.config/gh/hosts.yml",
+        "~/.docker/config.json",
+        "~/.kube/config",
+        "~/.netrc",
+        "~/**/.env",
+        "~/**/.env.local",
+        "~/**/.env.*.local",
+        "~/**/mise.local.toml"
+      ]
     }
   },
   "effortLevel": "high",
@@ -26,11 +55,5 @@
   },
   "fastMode": false,
   "inputNeededNotifEnabled": true,
-  "agentPushNotifEnabled": true,
-  "autoMode": {
-    "allow": [
-      "$defaults",
-      "Reading and writing files within the current working directory is allowed, EXCEPT files under .git/, .claude/settings*.json, and any hook/script that executes automatically (e.g. .git/hooks/*, .claude/hooks/*) — those still require confirmation"
-    ]
-  }
+  "agentPushNotifEnabled": true
 }
