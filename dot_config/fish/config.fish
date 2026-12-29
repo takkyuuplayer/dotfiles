@@ -42,14 +42,14 @@ if status is-interactive
     abbr --add docker-balus 'docker system prune -fa && docker volume ls -q | xargs docker volume rm'
     abbr --add vimtutor vimtutor ja
 
-    if test -x /opt/homebrew/bin/fzf
-        /opt/homebrew/bin/fzf --fish | source
+    if command -q fzf
+        command fzf --fish | source
         bind --mode insert ctrl-\] ghq-fzf
         bind ctrl-\] ghq-fzf
     end
 
-    if test -x /opt/homebrew/bin/git-wt
-        /opt/homebrew/bin/git-wt --init fish | source
+    if command -q git-wt
+        command git-wt --init fish | source
     end
 end
 
