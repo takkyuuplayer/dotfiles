@@ -3,15 +3,23 @@
     "defaultMode": "auto",
     "disableBypassPermissionsMode": "disable"
   },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "^(startup|resume|clear|compact|fork)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$HOME\" && PATH=/usr/bin:/bin /bin/bash \"$HOME/.claude/hooks/herdr-agent-state.sh\" session",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
   "enabledPlugins": {
-    "claude-code-setup@claude-plugins-official": true,
-    "claude-md-management@claude-plugins-official": true,
-    "code-review@claude-plugins-official": true,
     "commit-commands@claude-plugins-official": true,
-    "feature-dev@claude-plugins-official": true,
-    "gopls-lsp@claude-plugins-official": true,
     "pr-review-toolkit@claude-plugins-official": true,
-    "ruby-lsp@claude-plugins-official": true,
     "security-guidance@claude-plugins-official": true,
     "skill-creator@claude-plugins-official": true
   },
@@ -21,10 +29,8 @@
     "autoAllowBashIfSandboxed": true,
     "allowUnsandboxedCommands": false,
     "network": {
-      "allowUnixSockets": ["~/.docker/run/docker.sock"],
       "allowLocalBinding": true
-    },
-    "enableWeakerNetworkIsolation": true
+    }
   },
   "effortLevel": "high",
   "modelSettings": {
@@ -40,6 +46,5 @@
       "$defaults",
       "Reading and writing files within the current working directory is allowed, EXCEPT files under .git/, .claude/settings*.json, and any hook/script that executes automatically (e.g. .git/hooks/*, .claude/hooks/*) — those still require confirmation"
     ]
-  },
-  "hooks": {"SessionStart":[{"matcher":"^(startup|resume|clear|compact|fork)$","hooks":[{"type":"command","command":"bash '~/.claude/hooks/herdr-agent-state.sh' session","timeout":10}]}]}
+  }
 }

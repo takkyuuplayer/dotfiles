@@ -20,7 +20,7 @@ case "$1" in
     dump)
         jq -r '.installed[]
             | select(.enabled and .installPolicy == "AVAILABLE")
-            | select(.marketplaceName != "openai-bundled" and .marketplaceName != "openai-primary-runtime")
+            | select(.marketplaceName == "openai-curated-remote")
             | .pluginId' "$tmp/list.json" | LC_ALL=C sort -u > "$tmp/plugins.txt"
         if [[ ! -s "$tmp/plugins.txt" ]]; then
             echo "No matching plugins. Keeping plugins.txt unchanged." >&2
@@ -29,6 +29,10 @@ case "$1" in
         mv "$tmp/plugins.txt" plugins.txt
         ;;
     install)
+        if LC_ALL=C grep -Ev '^[a-zA-Z0-9][a-zA-Z0-9_-]*@openai-curated-remote$' plugins.txt >&2; then
+            echo "Unexpected Codex plugin ID or marketplace" >&2
+            exit 1
+        fi
         # Include disabled plugins so a local opt-out survives installation.
         jq -r '.installed[].pluginId' "$tmp/list.json" > "$tmp/installed"
         status=0

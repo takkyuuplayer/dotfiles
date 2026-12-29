@@ -269,6 +269,8 @@ local function read_trust_file()
 end
 
 local function is_trusted()
+  -- The trust file stores one absolute path per line.
+  if repo:find('[%c]') then return false end
   if trusted ~= nil then return trusted end
 
   for _, line in ipairs(read_trust_file()) do

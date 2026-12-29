@@ -20,6 +20,7 @@ set list
 set listchars=tab:>_,trail:^
 set nobackup
 set nocompatible
+set nomodeline
 set noswapfile
 set novisualbell
 set nowrapscan
