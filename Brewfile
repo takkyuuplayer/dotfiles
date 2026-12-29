@@ -1,3 +1,4 @@
+tap "k1low/tap", "https://github.com/k1LoW/homebrew-tap"
 # Official Amazon AWS command-line interface
 brew "awscli"
 # Manage your dotfiles across multiple diverse machines, securely
@@ -6,6 +7,8 @@ brew "chezmoi"
 brew "coreutils"
 # Collection of GNU find, xargs, and locate
 brew "findutils"
+# User-friendly command-line shell for UNIX-like operating systems
+brew "fish"
 # Command-line fuzzy finder written in Go
 brew "fzf"
 # GitHub command-line tool
@@ -14,20 +17,14 @@ brew "gh"
 brew "ghq"
 # Distributed revision control system
 brew "git"
-# Prevents you from committing sensitive information to a git repo
-brew "git-secrets"
 # Audit git repos for secrets
 brew "gitleaks"
 # GNU implementation of the famous stream editor
 brew "gnu-sed"
-# Open source programming language to build simple/reliable/efficient software
-brew "go"
 # GNU grep, egrep and fgrep
 brew "grep"
 # Lightweight and flexible command-line JSON processor
 brew "jq"
-# YAML Parser
-brew "libyaml"
 # Polyglot runtime manager (asdf rust clone)
 brew "mise"
 # Ambitious Vim-fork focused on extensibility and agility
