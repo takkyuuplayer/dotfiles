@@ -47,10 +47,6 @@ if status is-interactive
         bind --mode insert ctrl-\] ghq-fzf
         bind ctrl-\] ghq-fzf
     end
-
-    if type -q git-wt
-        git wt --init fish | source
-    end
 end
 
 if test -f $HOME/.config/fish/local.fish
