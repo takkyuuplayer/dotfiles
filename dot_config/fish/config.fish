@@ -30,7 +30,7 @@ if status is-interactive
     abbr --add gfa git fetch --all --tags --prune --jobs=10
     abbr --add glog git log --oneline --decorate --graph
     abbr --add gst git status
-    abbr --add gwip 'git add -A; git commit --no-verify --no-gpg-sign --message "--wip-- [skip ci]"'
+    abbr --add gwip 'git add -A; git commit --no-gpg-sign --message "--wip-- [skip ci]"'
     abbr --add ggl --function _abbr_git_pull_current_branch
     abbr --add ggpush --function _abbr_git_push_current_branch
     abbr --add tfa terraform apply

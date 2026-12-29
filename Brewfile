@@ -24,8 +24,6 @@ brew "gnu-sed"
 brew "go"
 # GNU grep, egrep and fgrep
 brew "grep"
-# Agent multiplexer that lives in your terminal
-brew "herdr"
 # Lightweight and flexible command-line JSON processor
 brew "jq"
 # YAML Parser

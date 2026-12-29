@@ -33,12 +33,12 @@ $ make link
 Claude Code uses `dot_claude/settings.json`. Manage Codex plugins separately with the Codex CLI and jq.
 
 ```bash
-$ make codex/dump  # save enabled AVAILABLE plugins outside the bundled and primary runtime marketplaces
+$ make codex/dump  # save enabled AVAILABLE plugins from openai-curated-remote
 $ make codex       # same as make codex/plugins
 ```
 
-`codex/plugins.txt` stores one unpinned `plugin@marketplace` per line. Register any custom
-marketplaces separately. Installation adds missing plugins and leaves disabled or extra plugins
+`codex/plugins.txt` stores one unpinned `plugin@marketplace` per line. Only the
+`openai-curated-remote` marketplace is accepted. Installation adds missing plugins and leaves disabled or extra plugins
 alone. A failed remote listing or empty selection leaves the saved file unchanged.
 
 ### Third-party skills
@@ -61,6 +61,12 @@ $ cp ~/.agents/overrides/Onboarding.md /path/to/repository/AGENTS.override.md
 
 Add repository-specific instructions to the copied `AGENTS.override.md`. If an improvement is useful
 across multiple repositories, apply it to `overrides/Onboarding.md` as well.
+
+## Git safeguards
+
+The Git template requires Gitleaks for commits, including `gwip`. Template changes apply to new
+repositories. Existing repositories keep their own hooks. `git import-hook` replaces hooks with
+the same names.
 
 ## gitignore
 

@@ -1,3 +1,2 @@
 #!/usr/bin/env bash
-command -v gitleaks >/dev/null 2>&1 || exit 0
 exec gitleaks git --pre-commit --staged --no-banner --redact
