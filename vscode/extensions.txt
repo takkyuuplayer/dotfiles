@@ -1,4 +1,6 @@
 anthropic.claude-code
+astro-build.astro-vscode
+bradlc.vscode-tailwindcss
 esbenp.prettier-vscode
 github.remotehub
 github.vscode-github-actions
